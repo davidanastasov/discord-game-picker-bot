@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_filters:
+    # Archived OpenSpec changes are a historical record; review plans while they're active and openspec/specs/ instead.
+    - "!openspec/changes/archive/**"
