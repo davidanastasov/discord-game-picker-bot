@@ -1,4 +1,7 @@
 node_modules
 .env
 *.db
+data/
+*.log
 .history/
+.claude/settings.local.json

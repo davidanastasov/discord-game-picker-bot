@@ -1,17 +1,23 @@
 {
-  "name": "discord-game-picker-bot",
-  "version": "0.1.0",
-  "main": "bot.js",
-  "author": "DavidAnastasov <davidanastasov@hotmail.com>",
-  "license": "MIT",
-  "private": true,
-  "scripts": {
-    "start": "nodemon bot.js"
-  },
-  "dependencies": {
-    "axios": "^0.21.1",
-    "discord.js": "^12.3.1",
-    "dotenv": "^8.2.0",
-    "nedb": "^1.8.0"
-  }
+	"name": "discord-game-picker-bot",
+	"version": "0.2.0",
+	"type": "module",
+	"author": "DavidAnastasov <davidanastasov@hotmail.com>",
+	"license": "MIT",
+	"private": true,
+	"scripts": {
+		"start": "bun src/bot.ts",
+		"dev": "bun --watch src/bot.ts",
+		"check": "biome check && tsc --noEmit",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"discord.js": "^14.28.1",
+		"valibot": "^1.6.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"@types/bun": "^1.4.5",
+		"typescript": "^7.0.2"
+	}
 }
