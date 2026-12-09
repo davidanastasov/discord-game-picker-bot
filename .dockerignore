@@ -1,7 +1,12 @@
 node_modules
 *.log
 *.db
-example.env
-.vscode
+data/
+.env.example
 .env
 .git
+.github
+.vscode
+.claude
+openspec
+**/*.test.ts

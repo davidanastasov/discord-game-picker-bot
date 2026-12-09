@@ -1,14 +1,16 @@
-FROM node:14-alpine
+FROM oven/bun:1-alpine
 
-# Create app directory
-WORKDIR /usr/src/app
+WORKDIR /app
 
-# Install app dependencies
-COPY package*.json yarn.lock ./
-RUN yarn
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 
-# Bundle app source
-COPY . .
+COPY src ./src
 
-# Start app
-CMD [ "node", "bot.js" ]
+RUN mkdir -p /data && chown bun:bun /data
+USER bun
+
+ENV DB_PATH=/data/games.db
+VOLUME /data
+
+CMD ["bun", "src/bot.ts"]
