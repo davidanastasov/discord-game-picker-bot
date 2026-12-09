@@ -1,11 +1,13 @@
+import { SlashCommandBuilder } from "discord.js";
 import { ok } from "../discord/reply";
 import type { Command } from "./types";
 
 export const clear: Command = {
-	name: "clear",
-	description: "Clear all the games",
-	async execute(message, _args, store) {
-		const n = store.clear(message.channelId);
-		await ok(message, `Removed ${n} game${n === 1 ? "" : "s"}!`);
+	data: new SlashCommandBuilder()
+		.setName("clear")
+		.setDescription("Clear all the games"),
+	async execute(interaction, store) {
+		const n = store.clear(interaction.channelId);
+		await ok(interaction, `Removed ${n} game${n === 1 ? "" : "s"}!`);
 	},
 };

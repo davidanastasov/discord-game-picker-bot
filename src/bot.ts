@@ -1,6 +1,13 @@
-import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
+import {
+	ApplicationIntegrationType,
+	Client,
+	Events,
+	GatewayIntentBits,
+	InteractionContextType,
+} from "discord.js";
+import { commands } from "./commands";
 import { type Config, loadConfig } from "./config/env";
-import { createMessageHandler } from "./discord/dispatch";
+import { createInteractionHandler } from "./discord/dispatch";
 import { openGameStore } from "./games/store";
 
 let config: Config;
@@ -13,22 +20,24 @@ try {
 
 const store = openGameStore(config.dbPath);
 
-const client = new Client({
-	intents: [
-		GatewayIntentBits.Guilds,
-		GatewayIntentBits.GuildMessages,
-		GatewayIntentBits.MessageContent,
-		GatewayIntentBits.DirectMessages,
-	],
-	// DM channels aren't cached, so without this partial discord.js drops DM messages.
-	partials: [Partials.Channel],
-});
+// Interactions arrive without any intent; Guilds keeps the channel cache discord.js expects.
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-client.once(Events.ClientReady, (c) =>
-	console.log(`Logged in as ${c.user.tag}!`),
-);
+client.once(Events.ClientReady, async (c) => {
+	console.log(`Logged in as ${c.user.tag}!`);
+	// Bulk overwrite: registers every command and drops ones this version no longer has.
+	const definitions = [...commands.values()].map((command) => ({
+		...command.data.toJSON(),
+		contexts: [InteractionContextType.Guild, InteractionContextType.BotDM],
+		integration_types: [ApplicationIntegrationType.GuildInstall],
+	}));
+	await c.application.commands
+		.set(definitions)
+		.then(() => console.log(`Registered ${definitions.length} commands`))
+		.catch((error) => console.error("Registering commands failed:", error));
+});
 client.on(Events.Error, (error) => console.error("Client error:", error));
 
-client.on(Events.MessageCreate, createMessageHandler(store));
+client.on(Events.InteractionCreate, createInteractionHandler(store));
 
 await client.login(config.token);
