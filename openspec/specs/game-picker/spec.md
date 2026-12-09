@@ -20,17 +20,22 @@ Picks a game from a channel's list fairly and unpredictably, optionally as a "be
 - **THEN** the bot replies with "Best of 5" and the game that received the most of the 5 draws
 
 ### Requirement: N is validated
-N SHALL be a whole number from 1 to 100 inclusive. Any other value SHALL produce an error reply that states the allowed range, and no pick is made.
+N SHALL be an optional whole-number option of `/random` limited to 1 to 100 inclusive, and Discord's command menu SHALL show that range. A value outside it SHALL NOT be sent to the bot, and no pick is made.
 
 #### Scenario: Out-of-range N
-- **WHEN** a user sends `/random 0` or `/random 101`
-- **THEN** no game is picked
-- **AND** the bot replies with an error stating N must be between 1 and 100
+- **WHEN** a user enters 0 or 101 as N for `/random`
+- **THEN** Discord does not send the command
+- **AND** no game is picked
 
 #### Scenario: Non-numeric N
-- **WHEN** a user sends `/random abc` or `/random 2.5`
-- **THEN** no game is picked
-- **AND** the bot replies with an error stating N must be between 1 and 100
+- **WHEN** a user enters `abc` or `2.5` as N for `/random`
+- **THEN** Discord does not send the command
+- **AND** no game is picked
+
+#### Scenario: N omitted
+- **GIVEN** the list contains "Hades"
+- **WHEN** a user runs `/random` without N
+- **THEN** the bot replies with "Best of 1" and "Picked: **Hades**"
 
 ### Requirement: Works with any non-empty list
 A pick SHALL succeed whenever the channel's list has at least one game.

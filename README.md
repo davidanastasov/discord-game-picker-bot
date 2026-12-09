@@ -6,15 +6,17 @@ Built with Bun, TypeScript and discord.js v14.
 
 ## Commands
 
-Commands are plain messages starting with `/`. They are not registered Discord slash commands.
+The bot registers Discord slash commands when it starts, so they show up in Discord's `/` menu with their descriptions. They work in server channels and in DMs with the bot.
 
-| Command               | What it does                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `/add <game name>`    | Add a game to this channel's list                                                                  |
-| `/remove <game name>` | Remove a game from the list                                                                        |
-| `/list`               | Show every game on the list                                                                        |
-| `/clear`              | Remove every game from the list                                                                    |
-| `/random [N]`         | Pick a game. With `N` (1–100), draw `N` times and return the game drawn most often. Defaults to 1. |
+| Command          | What it does                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `/add <name>`    | Add a game to this channel's list                                                                  |
+| `/remove <name>` | Remove a game from the list. Suggests this channel's games as you type.                            |
+| `/list`          | Show every game on the list, with who added it and when                                            |
+| `/clear`         | Remove every game from the list                                                                    |
+| `/random [n]`    | Pick a game. With `n` (1–100), draw `n` times and return the game drawn most often. Defaults to 1. |
+
+Errors are shown only to the person who ran the command.
 
 ## Configuration
 
@@ -25,7 +27,7 @@ Commands are plain messages starting with `/`. They are not registered Discord s
 
 The bot exits at startup with a list of problems if the configuration is invalid.
 
-In the Developer Portal, turn on the **Message Content Intent** for the bot. Without it the bot can't read commands.
+Invite the bot with the `bot` and `applications.commands` scopes.
 
 ## Running
 
