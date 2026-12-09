@@ -89,12 +89,21 @@ export const fromChoice = (value: string): number | null => {
 	return match ? Number(match[1]) : null;
 };
 
-/** Title, store link and cover for a reply; undefined for free-text games. Discord fetches the image itself. */
+/** The game's Steam cover. Discord fetches it itself, so showing it costs no Steam call here. */
+export const coverUrl = (id: number) =>
+	`https://cdn.akamai.steamstatic.com/steam/apps/${id}/header.jpg`;
+
+/** The game's portrait poster, which crops well into a square thumbnail. */
+// shortcut: some delisted games (e.g. 10150) have no poster and show a broken image; check at add time if that bites.
+export const posterUrl = (id: number) =>
+	`https://cdn.akamai.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
+
+/** Title, store link and cover for a reply; undefined for free-text games. */
 export const steamPreview = (name: string, id: number | null) =>
 	id === null
 		? undefined
 		: {
 				title: name,
 				url: `https://store.steampowered.com/app/${id}`,
-				image: `https://cdn.akamai.steamstatic.com/steam/apps/${id}/header.jpg`,
+				image: coverUrl(id),
 			};

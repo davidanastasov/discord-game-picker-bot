@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { UserError } from "../shared/errors";
 import {
+	coverUrl,
 	fromChoice,
 	gameName,
+	posterUrl,
 	searchGames,
 	steamPreview,
 	toChoice,
@@ -127,5 +129,11 @@ describe("choices", () => {
 			image: "https://cdn.akamai.steamstatic.com/steam/apps/367520/header.jpg",
 		});
 		expect(steamPreview("Monopoly", null)).toBeUndefined();
+		expect(coverUrl(367520)).toBe(
+			"https://cdn.akamai.steamstatic.com/steam/apps/367520/header.jpg",
+		);
+		expect(posterUrl(367520)).toBe(
+			"https://cdn.akamai.steamstatic.com/steam/apps/367520/library_600x900.jpg",
+		);
 	});
 });

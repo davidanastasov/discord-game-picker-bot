@@ -13,6 +13,49 @@ type Reply = {
 	title?: string;
 	url?: string;
 	image?: string;
+	/** Layout replies only: thumbnail URLs and alt texts, component count, mention settings. */
+	images?: string[];
+	alts?: string[];
+	components?: number;
+	allowedMentions?: unknown;
+};
+
+/** The JSON shape of a layout component, as far as these tests read it. */
+type LayoutNode = {
+	content?: string;
+	accent_color?: number;
+	components?: LayoutNode[];
+	accessory?: LayoutNode;
+	media?: { url: string };
+	description?: string;
+};
+
+/** Flattens a layout reply: text displays joined by newlines, thumbnails in order, every component counted. */
+const readLayout = (root: LayoutNode, allowedMentions: unknown): Reply => {
+	const texts: string[] = [];
+	const images: string[] = [];
+	const alts: string[] = [];
+	let components = 0;
+	const walk = (node: LayoutNode) => {
+		components++;
+		if (node.content !== undefined) texts.push(node.content);
+		if (node.media) {
+			images.push(node.media.url);
+			alts.push(node.description ?? "");
+		}
+		for (const child of node.components ?? []) walk(child);
+		if (node.accessory) walk(node.accessory);
+	};
+	walk(root);
+	return {
+		color: root.accent_color,
+		text: texts.join("\n"),
+		ephemeral: false,
+		images,
+		alts,
+		components,
+		allowedMentions,
+	};
 };
 type Options = Record<string, string | number>;
 type Where = { channelId?: string; userId?: string };
@@ -43,7 +86,9 @@ const harness = (store: GameStore) => {
 				getFocused: () => options.focused ?? "",
 			},
 			reply: async (payload: {
-				embeds: {
+				components?: { toJSON(): LayoutNode }[];
+				allowedMentions?: unknown;
+				embeds?: {
 					data: {
 						color?: number;
 						description?: string;
@@ -54,7 +99,12 @@ const harness = (store: GameStore) => {
 				}[];
 				flags?: number;
 			}) => {
-				const data = payload.embeds[0]?.data;
+				const layout = payload.components?.[0];
+				if (layout) {
+					replies.push(readLayout(layout.toJSON(), payload.allowedMentions));
+					return;
+				}
+				const data = payload.embeds?.[0]?.data;
 				replies.push({
 					color: data?.color,
 					text: data?.description,
@@ -137,16 +187,61 @@ describe("interaction handler", () => {
 		expect(list?.color).toBe(YELLOW);
 		expect(list?.ephemeral).toBe(false);
 		expect(list?.text).toMatch(
-			/^1\. Hades \(<@user-1> · <t:\d+:R>\)\n2\. Celeste \(<@user-2> · <t:\d+:R>\)$/,
+			/^### Games on this list \(2\)\n\*\*Hades\*\*\n-# <t:\d+:R>\n-# By <@user-1>\n\*\*Celeste\*\*\n-# <t:\d+:R>\n-# By <@user-2>$/,
 		);
+		expect(list?.allowedMentions).toEqual({ parse: [] });
 		expect(await bot.run("clear")).toEqual(ok("Removed 2 games!"));
 		expect(await bot.run("clear")).toEqual(ok("Removed 0 games!"));
 		expect(
 			(await bot.run("list", {}, { channelId: "channel-b" }))?.text,
-		).toStartWith("1. Hades (<@user-1> · ");
+		).toStartWith("### Games on this list (1)\n**Hades**\n-# <t:");
 		expect(await bot.run("clear", {}, { channelId: "channel-b" })).toEqual(
 			ok("Removed 1 game!"),
 		);
+	});
+
+	describe("/list rows", () => {
+		const COVER = (id: number) =>
+			`https://cdn.akamai.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
+		const addMany = (count: number) => {
+			for (let i = 1; i <= count; i++) {
+				store.add("channel-a", `G${i}`, "user-1", 1000 + i);
+			}
+		};
+
+		test("a Steam game gets its cover, a typed game gets none", async () => {
+			store.add("channel-a", "Hollow Knight", "user-1", 367520);
+			store.add("channel-a", "Monopoly", "user-2");
+			const list = await bot.run("list");
+			expect(list?.images).toEqual([COVER(367520)]);
+			expect(list?.alts).toEqual(["Hollow Knight"]);
+			expect(list?.text).toMatch(
+				/^### Games on this list \(2\)\n\*\*Hollow Knight\*\*\n-# <t:\d+:R>\n-# By <@user-1>\n\*\*Monopoly\*\*\n-# <t:\d+:R>\n-# By <@user-2>$/,
+			);
+			// frame + heading + Steam row (section, text, image) + typed row (text)
+			expect(list?.components).toBe(6);
+		});
+
+		test("exactly 12 games are all rows", async () => {
+			addMany(12);
+			const list = await bot.run("list");
+			expect(list?.images).toHaveLength(12);
+			expect(list?.text).not.toContain("...and");
+			expect(list?.text).toMatch(/\*\*G12\*\*\n-# <t:\d+:R>\n-# By <@user-1>/);
+		});
+
+		test("games after the twelfth are listed as text, within 40 components", async () => {
+			addMany(15);
+			const list = await bot.run("list");
+			expect(list?.text).toStartWith("### Games on this list (15)");
+			expect(list?.images).toEqual(
+				Array.from({ length: 12 }, (_, i) => COVER(1001 + i)),
+			);
+			expect(list?.text).toMatch(
+				/\*\*G12\*\*\n-# <t:\d+:R>\n-# By <@user-1>\n\.\.\.and 3 more\nG13 \(<@user-1> · <t:\d+:R>\)\nG14 \(.*\)\nG15 \(.*\)$/,
+			);
+			expect(list?.components).toBeLessThanOrEqual(40);
+		});
 	});
 
 	test("game-picker scenarios", async () => {
@@ -169,7 +264,7 @@ describe("interaction handler", () => {
 			"Added \\_x\\_ to the poll by <@user-1>",
 		);
 		expect((await bot.run("list"))?.text).toMatch(
-			/^1\. \\\*\\\*Hades\\\*\\\* \(.*\n2\. \\_x\\_ \(/,
+			/^### Games on this list \(2\)\n\*\*\\\*\\\*Hades\\\*\\\*\*\*\n-# <t:\d+:R>\n-# By <@user-1>\n\*\*\\_x\\_\*\*\n/,
 		);
 		expect((await bot.run("remove", { name: "# big" }))?.text).toBe(
 			"Game not found",

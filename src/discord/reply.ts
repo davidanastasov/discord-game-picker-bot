@@ -1,9 +1,13 @@
 import {
 	type ChatInputCommandInteraction,
+	type ContainerBuilder,
 	EmbedBuilder,
 	escapeMarkdown,
 	MessageFlags,
 } from "discord.js";
+
+/** The accent colour of every successful reply. */
+export const OK_COLOR = 0xffff00;
 
 /** Embed extras for a game with a Steam page: a title linking to the store and its cover. */
 export type Preview = { title: string; url: string; image: string };
@@ -31,7 +35,19 @@ export const ok = async (
 	text: string,
 	preview?: Preview,
 ) => {
-	await interaction.reply({ embeds: embeds(0xffff00, text, preview) });
+	await interaction.reply({ embeds: embeds(OK_COLOR, text, preview) });
+};
+
+/** Replies to the whole channel in Discord's component layout. Mentions in it never notify anyone. */
+export const okLayout = async (
+	interaction: ChatInputCommandInteraction,
+	container: ContainerBuilder,
+) => {
+	await interaction.reply({
+		components: [container],
+		flags: MessageFlags.IsComponentsV2,
+		allowedMentions: { parse: [] },
+	});
 };
 
 /** Replies only to the user who ran the command. */
