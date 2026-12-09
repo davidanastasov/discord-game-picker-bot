@@ -1,13 +1,24 @@
 import {
 	type ChatInputCommandInteraction,
+	type ContainerBuilder,
 	EmbedBuilder,
 	escapeMarkdown,
 	MessageFlags,
 } from "discord.js";
 
-const embeds = (color: number, text: string) => [
-	new EmbedBuilder().setDescription(text).setColor(color),
-];
+/** The accent colour of every successful reply. */
+export const OK_COLOR = 0xffff00;
+
+/** Embed extras for a game with a Steam page: a title linking to the store and its cover. */
+export type Preview = { title: string; url: string; image: string };
+
+const embeds = (color: number, text: string, preview?: Preview) => {
+	const embed = new EmbedBuilder().setDescription(text).setColor(color);
+	if (preview) {
+		embed.setTitle(preview.title).setURL(preview.url).setImage(preview.image);
+	}
+	return [embed];
+};
 
 /** Shows user-supplied text as typed, not as Discord formatting. */
 export const literal = (text: string) =>
@@ -22,8 +33,21 @@ export const literal = (text: string) =>
 export const ok = async (
 	interaction: ChatInputCommandInteraction,
 	text: string,
+	preview?: Preview,
 ) => {
-	await interaction.reply({ embeds: embeds(0xffff00, text) });
+	await interaction.reply({ embeds: embeds(OK_COLOR, text, preview) });
+};
+
+/** Replies to the whole channel in Discord's component layout. Mentions in it never notify anyone. */
+export const okLayout = async (
+	interaction: ChatInputCommandInteraction,
+	container: ContainerBuilder,
+) => {
+	await interaction.reply({
+		components: [container],
+		flags: MessageFlags.IsComponentsV2,
+		allowedMentions: { parse: [] },
+	});
 };
 
 /** Replies only to the user who ran the command. */

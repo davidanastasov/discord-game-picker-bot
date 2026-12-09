@@ -97,6 +97,15 @@ describe("game store", () => {
 		expect(store.names(B)).toEqual(["Hades"]);
 	});
 
+	test("stores a Steam app id when given, null otherwise", () => {
+		store.add(A, "Hollow Knight", USER, 367520);
+		store.add(A, "Monopoly", USER);
+		expect(store.getAll(A).map((g) => [g.name, g.steamAppId])).toEqual([
+			["Hollow Knight", 367520],
+			["Monopoly", null],
+		]);
+	});
+
 	test("empty list fails", () => {
 		expect(() => store.getAll(A)).toThrow(new UserError("No games added"));
 	});
@@ -132,5 +141,41 @@ describe("game store on disk", () => {
 			.get() as { created_by: string; created_at: string };
 		expect(row.created_by).toBe(USER);
 		expect(row.created_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+	});
+
+	test("upgrades a version-0 database in place and is idempotent", () => {
+		const path = join(dir, "games.db");
+		const old = new Database(path);
+		old.run(`CREATE TABLE games (
+			id         INTEGER PRIMARY KEY,
+			channel_id TEXT NOT NULL,
+			name       TEXT NOT NULL,
+			name_key   TEXT NOT NULL,
+			created_by TEXT NOT NULL,
+			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			UNIQUE (channel_id, name_key)
+		)`);
+		old.run(
+			"INSERT INTO games (channel_id, name, name_key, created_by) VALUES (?, 'Hades', 'hades', ?), (?, 'Celeste', 'celeste', ?)",
+			[A, USER, A, USER],
+		);
+		old.close();
+
+		for (let open = 0; open < 2; open++) {
+			const upgraded = openGameStore(path);
+			expect(upgraded.getAll(A).map((g) => [g.name, g.steamAppId])).toEqual([
+				["Hades", null],
+				["Celeste", null],
+			]);
+			upgraded.close();
+		}
+
+		const db = new Database(path);
+		expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: 1 });
+		db.close();
+		const store = openGameStore(path);
+		store.add(A, "Hollow Knight", USER, 367520);
+		expect(store.getAll(A).at(-1)?.steamAppId).toBe(367520);
+		store.close();
 	});
 });

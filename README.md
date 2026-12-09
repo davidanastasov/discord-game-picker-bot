@@ -10,13 +10,15 @@ The bot registers Discord slash commands when it starts, so they show up in Disc
 
 | Command          | What it does                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------------- |
-| `/add <name>`    | Add a game to this channel's list                                                                  |
+| `/add <name>`    | Add a game to this channel's list. Suggests Steam games as you type; any other name works too.     |
 | `/remove <name>` | Remove a game from the list. Suggests this channel's games as you type.                            |
-| `/list`          | Show every game on the list, with who added it and when                                            |
+| `/list`          | Show every game on the list, with who added it and when, and covers for Steam games                |
 | `/clear`         | Remove every game from the list                                                                    |
 | `/random [n]`    | Pick a game. With `n` (1–100), draw `n` times and return the game drawn most often. Defaults to 1. |
 
 Errors are shown only to the person who ran the command.
+
+`/add` suggestions come from the Steam store's public search, with no API key. Soundtracks and DLC are left out. A game picked from the suggestions shows its Steam cover and store link when it is added, when `/random` picks it, and beside its row in `/list`. `/list` shows the first 12 games as rows and any further games as plain lines. If Steam is unreachable, no suggestions appear and typed names still work.
 
 ## Configuration
 

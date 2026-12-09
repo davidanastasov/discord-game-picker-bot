@@ -106,13 +106,14 @@ While a user types the game name for `/remove`, Discord SHALL show the channel's
 - **THEN** the first 25 games, in the order they were added, are suggested
 
 ### Requirement: List games
-`/list` SHALL reply with the channel's games as a numbered list, one per line, in the order they were added. Each line SHALL show the game's name, the user who added it as a mention that does not notify them, and when it was added as a Discord timestamp that each viewer sees in their own time zone.
+`/list` SHALL reply with the channel's games in the order they were added, under the heading "Games on this list (<n>)". Each game SHALL show its name, the user who added it as a mention that does not notify them, and when it was added as a Discord timestamp that each viewer sees in their own time zone.
 
 #### Scenario: List several games
 - **GIVEN** user A added "Hades", then user B added "Celeste"
 - **WHEN** a user sends `/list`
-- **THEN** the first line starts with "1. Hades" and names user A and when Hades was added
-- **AND** the second line starts with "2. Celeste" and names user B and when Celeste was added
+- **THEN** the reply is headed "Games on this list (2)"
+- **AND** "Hades" is shown first, naming user A and when Hades was added
+- **AND** "Celeste" is shown second, naming user B and when Celeste was added
 
 #### Scenario: Listing does not notify the people who added games
 - **GIVEN** user A added "Hades"
@@ -136,3 +137,41 @@ While a user types the game name for `/remove`, Discord SHALL show the channel's
 #### Scenario: Clear an empty list
 - **WHEN** a user sends `/clear` in a channel with no games
 - **THEN** the bot replies "Removed 0 games!"
+
+### Requirement: Add reply previews the game
+The `/add` success reply SHALL keep the text "Added <name> to the poll" and name the user who added the game. When the game has a Steam app id, the reply SHALL also show the game's Steam cover image and link the name to its Steam store page. Games without an app id SHALL get the same reply without image or link.
+
+#### Scenario: Steam game preview
+- **WHEN** a user adds "Hollow Knight" by choosing its suggestion
+- **THEN** the reply says "Added Hollow Knight to the poll"
+- **AND** it shows Hollow Knight's Steam cover image
+- **AND** the name links to https://store.steampowered.com/app/367520
+- **AND** it names the user who added it
+
+#### Scenario: Free-text game
+- **WHEN** a user adds "Monopoly" as free text
+- **THEN** the reply says "Added Monopoly to the poll" and names the user who added it
+- **AND** it shows no image or store link
+
+### Requirement: Listed games are shown as rows with covers
+`/list` SHALL show each of the first 12 games as its own row: the name in bold on the first line, when it was added in small text on the second, and "By <who>" in small text on the third. Rows are not numbered. A row for a game with a Steam app id SHALL show the game's Steam cover as a small image beside the text, with the game's name as its alt text. A game without an app id SHALL get the same row without an image.
+
+#### Scenario: Steam game and typed game
+- **GIVEN** "Hollow Knight" was added from a Steam suggestion, then "Monopoly" was typed by hand
+- **WHEN** a user sends `/list`
+- **THEN** the "Hollow Knight" row shows Hollow Knight's Steam cover beside its text
+- **AND** the "Monopoly" row shows no image
+
+### Requirement: Games after the twelfth are listed as text
+When a channel's list has more than 12 games, `/list` SHALL show the first 12 as rows and the rest, in order, as one compact text line each ("<name> (<who> · <when>)"), under the text "...and <m> more", where m is the number of games not shown as rows. Every game on the list SHALL appear in the reply.
+
+#### Scenario: Fifteen games
+- **GIVEN** the list contains 15 games
+- **WHEN** a user sends `/list`
+- **THEN** games 1 to 12 are shown as rows
+- **AND** the reply says "...and 3 more" and then lists games 13, 14 and 15 as text lines, without images
+
+#### Scenario: Exactly twelve games
+- **GIVEN** the list contains 12 games
+- **WHEN** a user sends `/list`
+- **THEN** all 12 are shown as rows and there is no "...and" line
