@@ -16,18 +16,18 @@
 
 ## 3. `/add` suggestions and preview
 
-- [ ] 3.1 Mark `/add`'s name option as autocomplete in its builder, and add `autocomplete`, which responds with `{ name, value: "steam:<id>" }` choices from `searchGames` and swallows respond errors. Verify the choice mapping with a unit test, and by hand in a test server: typing "hollow kn" suggests Hollow Knight, and typing "baldur" shows no DLC or soundtrack.
+- [x] 3.1 Mark `/add`'s name option as autocomplete in its builder, and add `autocomplete`, which responds with `{ name, value: "steam:<id>" }` choices from `searchGames` and swallows respond errors. Verify the choice mapping with a unit test, and by hand in a test server: typing "hollow kn" suggests Hollow Knight, and typing "baldur" shows no DLC or soundtrack.
 - [x] 3.2 In `execute`, decode `^steam:(\d+)$` to an id plus `gameName(id)`, and treat any other value as free text through `GameNameSchema`. Then call `store.add` with the id. Verify with a unit test of the decode, covering a Steam value, free text, and a numeric-looking free-text name such as "1942".
-- [ ] 3.3 Give the reply helper optional title/url/image/footer fields, and make the `/add` reply a preview: "Added <name> to the poll", the "added by" mention, plus cover and store link when there is an id. Verify by hand: a chosen suggestion shows the cover and link, and free text shows neither.
+- [x] 3.3 Give the reply helper optional title/url/image/footer fields, and make the `/add` reply a preview: "Added <name> to the poll", the "added by" mention, plus cover and store link when there is an id. Verify by hand: a chosen suggestion shows the cover and link, and free text shows neither.
 
 ## 4. `/random` preview
 
-- [ ] 4.1 Make `/random` reply with the same preview for the picked row, keeping "Best of N" / "Picked: **<name>**". Verify that `bun test` passes and, by hand, that picking a Steam game shows its cover while a free-text game shows plain text.
+- [x] 4.1 Make `/random` reply with the same preview for the picked row, keeping "Best of N" / "Picked: **<name>**". Verify that `bun test` passes and, by hand, that picking a Steam game shows its cover while a free-text game shows plain text.
 
 ## 5. Docs and integration
 
 - [x] 5.1 Update `README.md` usage: `/add` suggests Steam games, free text still works, and Steam is called without a key. Verify that the README matches the new behavior.
-- [ ] 5.2 End-to-end check against a copy of a pre-change `games.db`: the bot starts and upgrades it, `/list` is unchanged, `/add` adds a suggestion with its preview, and `bun run check && bun test` pass.
+- [x] 5.2 End-to-end check against a copy of a pre-change `games.db`: the bot starts and upgrades it, `/list` is unchanged, `/add` adds a suggestion with its preview, and `bun run check && bun test` pass.
 
 ## Workflow follow-up
 
