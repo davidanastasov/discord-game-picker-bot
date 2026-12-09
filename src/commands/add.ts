@@ -8,7 +8,7 @@ export const add: Command = {
 	description: "Add a game to the random game picker",
 	async execute(message, args, store) {
 		const name = parse(GameNameSchema, args.join(" "));
-		store.add(message.channelId, name);
+		store.add(message.channelId, name, message.author.id);
 		await ok(message, `Added ${name} to the poll`);
 	},
 };

@@ -19,7 +19,7 @@ const harness = (store: GameStore) => {
 		const message = {
 			content,
 			channelId,
-			author: { bot },
+			author: { bot, id: "user-1" },
 			channel: {
 				isSendable: () => true,
 				send: async (payload: {

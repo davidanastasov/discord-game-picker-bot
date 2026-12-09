@@ -13,6 +13,8 @@ export const openGameStore = (path: string) => {
 		channel_id TEXT NOT NULL,
 		name       TEXT NOT NULL,
 		name_key   TEXT NOT NULL,
+		created_by TEXT NOT NULL,
+		created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		UNIQUE (channel_id, name_key)
 	)`);
 
@@ -20,7 +22,7 @@ export const openGameStore = (path: string) => {
 	const key = (name: string) => name.toUpperCase().toLowerCase();
 
 	const insert = db.query(
-		"INSERT INTO games (channel_id, name, name_key) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+		"INSERT INTO games (channel_id, name, name_key, created_by) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
 	);
 	const deleteOne = db.query(
 		"DELETE FROM games WHERE channel_id = ? AND name_key = ?",
@@ -31,8 +33,9 @@ export const openGameStore = (path: string) => {
 	const deleteAll = db.query("DELETE FROM games WHERE channel_id = ?");
 
 	return {
-		add(channelId: string, name: string): void {
-			if (insert.run(channelId, name, key(name)).changes === 0) {
+		/** createdBy is the Discord user ID of whoever added the game. */
+		add(channelId: string, name: string, createdBy: string): void {
+			if (insert.run(channelId, name, key(name), createdBy).changes === 0) {
 				throw new UserError("Game already added");
 			}
 		},
