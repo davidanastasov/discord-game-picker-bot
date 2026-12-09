@@ -1,6 +1,7 @@
 import { SlashCommandBuilder } from "discord.js";
 import { literal, ok } from "../discord/reply";
 import { pick } from "../games/picker";
+import { steamPreview } from "../games/steam";
 import type { Command } from "./types";
 
 export const random: Command = {
@@ -23,6 +24,7 @@ export const random: Command = {
 		await ok(
 			interaction,
 			`Best of ${tries}\nPicked: **${literal(picked.name)}**`,
+			steamPreview(picked.name, picked.steamAppId),
 		);
 	},
 };

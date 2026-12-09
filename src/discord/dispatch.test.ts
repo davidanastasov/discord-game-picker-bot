@@ -6,7 +6,14 @@ import { createInteractionHandler } from "./dispatch";
 const YELLOW = 0xffff00;
 const RED = 0xff0000;
 
-type Reply = { color?: number; text?: string; ephemeral: boolean };
+type Reply = {
+	color?: number;
+	text?: string;
+	ephemeral: boolean;
+	title?: string;
+	url?: string;
+	image?: string;
+};
 type Options = Record<string, string | number>;
 type Where = { channelId?: string; userId?: string };
 
@@ -36,7 +43,15 @@ const harness = (store: GameStore) => {
 				getFocused: () => options.focused ?? "",
 			},
 			reply: async (payload: {
-				embeds: { data: { color?: number; description?: string } }[];
+				embeds: {
+					data: {
+						color?: number;
+						description?: string;
+						title?: string;
+						url?: string;
+						image?: { url: string };
+					};
+				}[];
 				flags?: number;
 			}) => {
 				const data = payload.embeds[0]?.data;
@@ -44,6 +59,9 @@ const harness = (store: GameStore) => {
 					color: data?.color,
 					text: data?.description,
 					ephemeral: payload.flags === MessageFlags.Ephemeral,
+					title: data?.title,
+					url: data?.url,
+					image: data?.image?.url,
 				});
 			},
 			respond: async (list: typeof choices) => {
@@ -96,11 +114,11 @@ describe("interaction handler", () => {
 
 	test("game-list scenarios", async () => {
 		expect(await add("Hollow Knight")).toEqual(
-			ok("Added Hollow Knight to the poll"),
+			ok("Added Hollow Knight to the poll by <@user-1>"),
 		);
 		expect(await add("    ")).toEqual(err("A game name is required"));
 		expect(await add("hollow knight")).toEqual(err("Game already added"));
-		expect(await add("C++")).toEqual(ok("Added C++ to the poll"));
+		expect(await add("C++")).toEqual(ok("Added C++ to the poll by <@user-1>"));
 		expect(await bot.run("remove", { name: ".*" })).toEqual(
 			err("Game not found"),
 		);
@@ -145,9 +163,11 @@ describe("interaction handler", () => {
 
 	test("game names are shown literally, not as Discord formatting", async () => {
 		expect((await add("**Hades**"))?.text).toBe(
-			"Added \\*\\*Hades\\*\\* to the poll",
+			"Added \\*\\*Hades\\*\\* to the poll by <@user-1>",
 		);
-		expect((await add("_x_"))?.text).toBe("Added \\_x\\_ to the poll");
+		expect((await add("_x_"))?.text).toBe(
+			"Added \\_x\\_ to the poll by <@user-1>",
+		);
 		expect((await bot.run("list"))?.text).toMatch(
 			/^1\. \\\*\\\*Hades\\\*\\\* \(.*\n2\. \\_x\\_ \(/,
 		);
@@ -196,7 +216,7 @@ describe("interaction handler", () => {
 	test("ignores unknown commands and commands without autocomplete", async () => {
 		expect(await bot.run("dance")).toBeUndefined();
 		expect(await bot.suggest("dance", "")).toBeUndefined();
-		expect(await bot.suggest("add", "")).toBeUndefined();
+		expect(await bot.suggest("clear", "")).toBeUndefined();
 		expect(bot.replies).toEqual([]);
 	});
 
@@ -227,5 +247,66 @@ describe("interaction handler", () => {
 		expect(log).toHaveBeenCalled();
 		log.mockRestore();
 		expect(await broken.run("clear")).toEqual(ok("Removed 0 games!"));
+	});
+
+	describe("Steam suggestions", () => {
+		const HOLLOW_KNIGHT = {
+			title: "Hollow Knight",
+			url: "https://store.steampowered.com/app/367520",
+			image: "https://cdn.akamai.steamstatic.com/steam/apps/367520/header.jpg",
+		};
+		let fetchMock: ReturnType<typeof spyOn<typeof globalThis, "fetch">>;
+		let warnMock: ReturnType<typeof spyOn<Console, "warn">>;
+		const steamAnswers = (body: unknown) =>
+			fetchMock.mockImplementation((() =>
+				Promise.resolve(Response.json(body))) as unknown as typeof fetch);
+		beforeEach(() => {
+			fetchMock = spyOn(globalThis, "fetch");
+			warnMock = spyOn(console, "warn").mockImplementation(() => {});
+		});
+		afterEach(() => {
+			fetchMock.mockRestore();
+			warnMock.mockRestore();
+		});
+
+		test("/add suggests Steam games and adds the chosen one with a preview", async () => {
+			steamAnswers({
+				items: [
+					{ id: 367520, name: "Hollow Knight" },
+					{ id: 598190, name: "Hollow Knight - Official Soundtrack" },
+				],
+			});
+			expect(await bot.suggest("add", "hollow kn")).toEqual(["steam:367520"]);
+
+			expect(await add("steam:367520")).toEqual({
+				...ok("Added Hollow Knight to the poll by <@user-1>"),
+				...HOLLOW_KNIGHT,
+			});
+			expect(store.getAll("channel-a")[0]?.steamAppId).toBe(367520);
+			expect(await add("hollow knight")).toEqual(err("Game already added"));
+
+			expect(await bot.run("random")).toEqual({
+				...ok("Best of 1\nPicked: **Hollow Knight**"),
+				...HOLLOW_KNIGHT,
+			});
+		});
+
+		test("free text is added as typed, without a preview", async () => {
+			const reply = await add("1942");
+			expect(reply).toEqual(ok("Added 1942 to the poll by <@user-1>"));
+			expect(reply?.image).toBeUndefined();
+			expect(store.getAll("channel-a")[0]?.steamAppId).toBeNull();
+			expect(fetchMock).not.toHaveBeenCalled();
+		});
+
+		test("an unresolvable chosen game is not added", async () => {
+			fetchMock.mockImplementation((() =>
+				Promise.reject(new TypeError("down"))) as unknown as typeof fetch);
+			expect(await add("steam:777777")).toEqual(
+				err("Couldn't look up that Steam game, please try again"),
+			);
+			expect(store.names("channel-a")).toEqual([]);
+			expect(await bot.suggest("add", "hades")).toEqual([]);
+		});
 	});
 });
